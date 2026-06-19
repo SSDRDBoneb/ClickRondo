@@ -1,4 +1,5 @@
-import pygb as c
+#import pygb as c
+import pydirectinput as c
 import keyboard as kb
 import threading
 import time
