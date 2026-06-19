@@ -1,53 +1,59 @@
-#import pygb as c
-import pydirectinput as c
+import tomllib
+import logging
+import logging.config
+import autopy as ap
 import keyboard as kb
 import threading
 import time
 
+# Загрузка конф. файлов для логгера
+with open("log_conf.toml", "rb") as conf_file:
+    config = tomllib.load(conf_file)
+print(config)
+logging.config.dictConfig(config)
+logger = logging.getLogger("clickRondo")
 
 # Создание глобального ивента для остановки софтины
 stop_event = threading.Event() 
-# Счётчик текущих потоков. Может работать не корректно, но сойдёт
-thread_cnt = 0 
+
 
 # Конечно, функия прерывания сценациев
 def stop(): 
-    global thread_cnt
-    if thread_cnt == 0:
-        print("Trying attack to 0. Nothing to do")
+    if threading.active_count() == 1:
+        logger.info("Zero sub-threads")
+        return
     else:
-        print("Stoping")
+        logger.info("Stop threads")
+    logger.debug(f"Threads before stoping: {threading.active_count()}")
     stop_event.set()
-    time.sleep(0.5)
+    time.sleep(0.1)
     stop_event.clear()
-    thread_cnt = 0
+    logger.debug(f"Threads after stoping: {threading.active_count()}")
+
 
 def clicker_main_point(x, y):
     i = 0
     while not stop_event.is_set() and i < 100:
-        c.click(x=x, y=y, clicks=50, interval=0)
+        ap.mouse.click(x, y, button=ap.mouse.Button.LEFT, delay=0)
         i += 1
-        print(i)
+        logger.debug(f"Click Iteration: {i}")
 
 def clicker_main():
     while not stop_event.is_set():
-        c.click(clicks=50, interval=0)
+        ap.mouse.click(button=ap.mouse.Button.LEFT, delay=0)
+        time.sleep(0.0166)
 
 # Функция клика именно для указанной точки
 def click_func_point(): 
-    global thread_cnt
-    x,y = map(int, input("Введите позицию через пробел (x y):\t").split())
+    # x,y = map(int, input("Введите позицию через пробел (x y):\t").split())
    
     threading.Thread(target=clicker_main_point, args=(x, y), daemon=True).start()
-    thread_cnt += 1
-    print(f"[click_func_point] Starts {thread_cnt} process")
+    logger.info(f"[click_func_point] Starts {threading.active_count()} process")
 
 # Постоянный клик. Позволяет двигать курсор
 def click_func(): 
-    global thread_cnt
     threading.Thread(target=clicker_main, args=(), daemon=True).start()
-    thread_cnt += 1
-    print(f"[click_func] Starts {thread_cnt} process")
+    logger.info(f"[click_func] Starts {threading.active_count()} process")
 
 
 kb.add_hotkey("alt+a", click_func_point)
@@ -55,7 +61,7 @@ kb.add_hotkey("alt+d", click_func)
 kb.add_hotkey("alt+s", stop)
 
 
-x, y = c.position()
+x, y = ap.mouse.location()
 print(x, y)
 
 # Нужно, чтобы прога не закрывалась сразу же. По сути, hotkey для закрытия

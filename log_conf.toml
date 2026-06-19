@@ -1,0 +1,35 @@
+version = 1
+disable_existing_loggers = false
+
+[formatters.default]
+format = "%(asctime)s [%(levelname)-8s] %(name)s: %(message)s"
+datefmt = "%Y-%m-%d %H:%M:%S"
+
+[formatters.detailed]
+format = "%(asctime)s [%(levelname)-8s] %(name)s (%(filename)s:%(lineno)d): %(message)s"
+datefmt = "%Y-%m-%d %H:%M:%S"
+
+[handlers.console]
+class = "logging.StreamHandler"
+level = "DEBUG"    
+formatter = "default"
+
+[handlers.rotating_file]
+"()" = "logging.handlers.RotatingFileHandler"
+level = "INFO"
+formatter = "detailed"
+filename = "debug.log"
+maxBytes = 5242880
+backupCount = 2
+
+[loggers.clickRondo]
+level = "DEBUG"
+handlers = ["console", "rotating_file"]
+qualname = "clickRondo"
+propagate = false
+
+[loggers.urllib3]
+level = "WARNING"
+handlers = ["console", "rotating_file"]
+qualname = "urllib3"
+propagate = false
