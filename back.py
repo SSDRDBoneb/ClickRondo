@@ -57,6 +57,7 @@ kb.add_hotkey("alt+s", stop)
 x, y = c.position()
 print(x, y)
 
-kb.wait("alt+x") # Нужно, чтобы прога не закрывалась сразу же. По сути, hotkey для закрытия
+# Нужно, чтобы прога не закрывалась сразу же. По сути, hotkey для закрытия
+kb.wait("alt+x") 
 
 
