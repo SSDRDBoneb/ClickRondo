@@ -2,23 +2,23 @@ version = 1
 disable_existing_loggers = false
 
 [formatters.default]
-format = "%(asctime)s [%(levelname)-8s] %(name)s: %(message)s"
+format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 datefmt = "%Y-%m-%d %H:%M:%S"
 
 [formatters.detailed]
-format = "%(asctime)s [%(levelname)-8s] %(name)s (%(filename)s:%(lineno)d): %(message)s"
+format = "%(asctime)s [%(levelname)s] %(name)s (%(filename)s:%(lineno)d): %(message)s"
 datefmt = "%Y-%m-%d %H:%M:%S"
 
 [handlers.console]
 class = "logging.StreamHandler"
-level = "DEBUG"    
+level = "DEBUG"    # Менять тут 
 formatter = "default"
 
 [handlers.rotating_file]
 "()" = "logging.handlers.RotatingFileHandler"
-level = "INFO"
+level = "WARNING" # Менять тут 
 formatter = "detailed"
-filename = "debug.log"
+filename = "clickRondo.log"
 maxBytes = 5242880
 backupCount = 2
 
