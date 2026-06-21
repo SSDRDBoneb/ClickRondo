@@ -5,8 +5,9 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
 
 from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
 from PyQt6.QtGui import QIcon
-from back import *
-
+import keyboard as kb
+from back import Backend as bk
+import threading
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -122,6 +123,13 @@ class SidePanel(QFrame):
 app = QApplication(sys.argv)
 mainForm = MainWindow()
 
+kb.add_hotkey("alt+a", bk.click_func_point)
+kb.add_hotkey("alt+d", bk.click_func)
+kb.add_hotkey("alt+s", bk.stop)
+
+bk.set_const()
+# Нужно, чтобы прога не закрывалась сразу же. По сути, hotkey для закрытия
+#kb.wait("alt+x") 
 
 
 app.exec()
