@@ -5,6 +5,8 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
 
 from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
 from PyQt6.QtGui import QIcon
+from back import *
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -21,14 +23,21 @@ class MainWindow(QMainWindow):
         main_horizontal_layout = QHBoxLayout(main_widget)
 
         self.side_panel = SidePanel(width=200)
-        content_frame = QFrame()
-        content_frame.setFrameShape(QFrame.Shape.StyledPanel)
-        content_layout = QVBoxLayout(content_frame)
+        self.content_frame = QFrame()
+        self.content_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        self.content_layout = QHBoxLayout(self.content_frame)
 
-        content_layout.addStretch()
-
+        self.setUpContentFrame()
+        
         main_horizontal_layout.addWidget(self.side_panel)
-        main_horizontal_layout.addWidget(content_frame, 1)
+        main_horizontal_layout.addWidget(self.content_frame, 1)
+
+    def setUpContentFrame(self):
+        #self.button_container = add
+        #self.content_layout.addWidget()
+        self.content_layout.addWidget(QPushButton("Clicks"))
+        self.content_layout.addWidget(QPushButton("Clicks on point"))
+
 
 
 class SidePanel(QFrame):
@@ -46,7 +55,8 @@ class SidePanel(QFrame):
         self._animation = QPropertyAnimation(self, b"maximumWidth")
         self._animation.setDuration(self._animation_duration)
         
-        self._animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self._animation.setEasingCurve(QEasingCurve.Type.OutQuad)
+        self._animation.finished.connect(self.afterAnimation)
 
         self.setContent()
         
@@ -57,9 +67,13 @@ class SidePanel(QFrame):
         self.toggle_btn = QPushButton("☰")
         self.toggle_btn.clicked.connect(self.toggle)
 
+        self._button_menu_list = []
+        self._button_menu_list.append(QPushButton("Scripts"))
+        self._button_menu_list.append(QPushButton("Settings"))
+
         layout.insertWidget(0, self.toggle_btn)
-        layout.addWidget(QPushButton("Scripts"))
-        layout.addWidget(QPushButton("Settings"))
+        for button in self._button_menu_list:
+            layout.addWidget(button)
 
 
         layout.addStretch()
@@ -72,6 +86,11 @@ class SidePanel(QFrame):
             self.expand()
 
 
+    def setButtonVisible(self, visible=True):
+        for button in self._button_menu_list:
+            button.setVisible(visible)
+
+
     def collapse(self):
         self._animation.stop() # Если уже была запущена (заспамили нам кнопку)
 
@@ -81,6 +100,8 @@ class SidePanel(QFrame):
         self._animation.start()
 
         self._is_expanded = False
+        
+
 
     def expand(self):
         self._animation.stop() # Если уже была запущена (заспамили нам кнопку)
@@ -90,7 +111,13 @@ class SidePanel(QFrame):
 
         self._animation.start()
 
+        self.setButtonVisible(visible=True)
         self._is_expanded = True
+
+
+    def afterAnimation(self):
+        self.setButtonVisible(self._is_expanded)
+
 
 app = QApplication(sys.argv)
 mainForm = MainWindow()
