@@ -17,10 +17,10 @@ class MainWindow(QMainWindow):
         self.show()
 
     def setUpWindow(self):
-        self.main_widget = QWidget() # Всё окно
-        self.setCentralWidget(self.main_widget)
+        self.full_widget = QWidget() # Всё окно
+        self.setCentralWidget(self.full_widget)
 
-        self.main_horizontal_layout = QHBoxLayout(self.main_widget) # Разделитель на основную зону и меню
+        self.main_horizontal_layout = QHBoxLayout(self.full_widget) # Разделитель на основную зону и меню
 
         self.side_panel = SidePanel(width=200) # Создание боковой панели (меню)
 
@@ -58,7 +58,12 @@ class MainWindow(QMainWindow):
         
         self.main_horizontal_layout.addWidget(self.side_panel)
         #main_horizontal_layout.addWidget(self.main_frame, 1)
-        self.main_horizontal_layout.addWidget(self.main_widget)
+        self.main_horizontal_layout.addWidget(self.main_widget, 1)
+
+        self.main_horizontal_layout.setContentsMargins(0, 0, 0, 0)
+        self.main_horizontal_layout.setSpacing(0)
+        self.main_widget_layout.setContentsMargins(0, 0, 0, 0)
+        self.main_widget_layout.setSpacing(0)
 
     def setUpContentFrame(self):
         self.main_top_layout.addWidget(QPushButton("Clicks"))
