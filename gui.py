@@ -7,26 +7,25 @@ from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
 from PyQt6.QtGui import QIcon
 import keyboard as kb
 from back import Backend as bk
-import threading
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.resize(1000, 1000)
+        self.resize(600, 500)
         self.setWindowTitle("ClickRondo")
         self.setUpWindow()
         self.show()
 
     def setUpWindow(self):
-        main_widget = QWidget()
+        main_widget = QWidget() # Всё окно
         self.setCentralWidget(main_widget)
 
-        main_horizontal_layout = QHBoxLayout(main_widget)
+        main_horizontal_layout = QHBoxLayout(main_widget) # Разделитель на основную зону и меню
 
-        self.side_panel = SidePanel(width=200)
-        self.content_frame = QFrame()
-        self.content_frame.setFrameShape(QFrame.Shape.StyledPanel)
-        self.content_layout = QHBoxLayout(self.content_frame)
+        self.side_panel = SidePanel(width=200) # Создание боковой панели (меню)
+        self.content_frame = QFrame() # Основное правое окно 
+        self.content_frame.setFrameShape(QFrame.Shape.StyledPanel) 
+        self.content_layout = QHBoxLayout(self.content_frame) # Содержимое основного окна
 
         self.setUpContentFrame()
         
@@ -34,8 +33,6 @@ class MainWindow(QMainWindow):
         main_horizontal_layout.addWidget(self.content_frame, 1)
 
     def setUpContentFrame(self):
-        #self.button_container = add
-        #self.content_layout.addWidget()
         self.content_layout.addWidget(QPushButton("Clicks"))
         self.content_layout.addWidget(QPushButton("Clicks on point"))
 
@@ -71,6 +68,7 @@ class SidePanel(QFrame):
         self._button_menu_list = []
         self._button_menu_list.append(QPushButton("Scripts"))
         self._button_menu_list.append(QPushButton("Settings"))
+        self._button_menu_list.append(QPushButton("Calc"))
 
         layout.insertWidget(0, self.toggle_btn)
         for button in self._button_menu_list:
