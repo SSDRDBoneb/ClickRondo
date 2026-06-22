@@ -17,24 +17,52 @@ class MainWindow(QMainWindow):
         self.show()
 
     def setUpWindow(self):
-        main_widget = QWidget() # Всё окно
-        self.setCentralWidget(main_widget)
+        self.main_widget = QWidget() # Всё окно
+        self.setCentralWidget(self.main_widget)
 
-        main_horizontal_layout = QHBoxLayout(main_widget) # Разделитель на основную зону и меню
+        self.main_horizontal_layout = QHBoxLayout(self.main_widget) # Разделитель на основную зону и меню
 
         self.side_panel = SidePanel(width=200) # Создание боковой панели (меню)
-        self.content_frame = QFrame() # Основное правое окно 
-        self.content_frame.setFrameShape(QFrame.Shape.StyledPanel) 
-        self.content_layout = QHBoxLayout(self.content_frame) # Содержимое основного окна
+
+        self.main_widget = QWidget() # Контейнер для секторов основного окна
+        self.main_widget_layout = QVBoxLayout(self.main_widget)
+
+        self.main_top_frame = QFrame() # Основной верхний сектор
+        self.main_top_frame.setFrameShape(QFrame.Shape.StyledPanel) 
+        self.main_top_layout = QVBoxLayout(self.main_top_frame) # Слой для содержимого 
+        ...
+        self.main_top_layout.addStretch()
+
+
+        self.main_bottom_left_frame = QFrame() # Левое нижнее окно для параметров мыши
+        self.main_bottom_left_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        self.main_bottom_left_layout = QVBoxLayout(self.main_bottom_left_frame) # Слой для содержимого 
+        ...
+        self.main_bottom_left_layout.addStretch()
+
+
+        self.main_bottom_right_frame = QFrame() # Правое нижнее окно для горячих клавиш
+        self.main_bottom_right_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        self.main_bottom_right_layout = QVBoxLayout(self.main_bottom_right_frame) # Слой для содержимого 
+        ...
+        self.main_bottom_right_layout.addStretch()
+
+        self.main_bottom_container = QHBoxLayout(self.main_widget) # Хранилище для нижних панелей
+        self.main_bottom_container.addWidget(self.main_bottom_left_frame)
+        self.main_bottom_container.addWidget(self.main_bottom_right_frame)
+        
+        self.main_widget_layout.addWidget(self.main_top_frame, 7)
+        self.main_widget_layout.addLayout(self.main_bottom_container, 3)
 
         self.setUpContentFrame()
         
-        main_horizontal_layout.addWidget(self.side_panel)
-        main_horizontal_layout.addWidget(self.content_frame, 1)
+        self.main_horizontal_layout.addWidget(self.side_panel)
+        #main_horizontal_layout.addWidget(self.main_frame, 1)
+        self.main_horizontal_layout.addWidget(self.main_widget)
 
     def setUpContentFrame(self):
-        self.content_layout.addWidget(QPushButton("Clicks"))
-        self.content_layout.addWidget(QPushButton("Clicks on point"))
+        self.main_top_layout.addWidget(QPushButton("Clicks"))
+        self.main_top_layout.addWidget(QPushButton("Clicks on point"))
 
 
 
