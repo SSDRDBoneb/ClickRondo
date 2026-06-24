@@ -4,6 +4,7 @@ import logging.config
 import autopy as ap
 import threading
 import time
+from pygb import moveTo
 
 # Создание глобального ивента для остановки софтины
 
@@ -11,11 +12,15 @@ import time
 # Программные константы (подтягиваются из conf.toml)
 class Backend():
     stop_event = threading.Event() 
+    stop_event_move = threading.Event() 
     delay = 0
-    sleep_time = 0.0162
+    sleep_time = 0.017
     x, y = 0, 0
     max_threads = 1
     start_threads = 0
+    update_frequency = 30
+    iterations = 100
+
 
     # Загрузка конф. файлов для логгера
     with open("log_conf.toml", "rb") as conf_file:
@@ -52,30 +57,29 @@ class Backend():
             Backend.logger.info("Stop threads")
         Backend.logger.debug(f"Threads before stoping: {threading.active_count()}")
         Backend.stop_event.set()
-        time.sleep(Backend.sleep_time + 0.01) # Чтобы успели потоки отрубиться
-        Backend.stop_event.clear()
+        time.sleep(Backend.sleep_time + 0.01) # Чтобы успели потоки отрубиться. Херово работает из-за move
         Backend.logger.debug(f"Threads after stoping: {threading.active_count()}")
 
 
     @staticmethod
-    def clicker_main_point(x, y):
-        i = 0
-        while not Backend.stop_event.is_set() and i < 100:
-            ap.mouse.move(x, y)
-            ap.mouse.click(button=ap.mouse.Button.LEFT, delay=0)
-            time.sleep(Backend.sleep_time)
-            i += 1
-            Backend.logger.debug(f"Click Iteration: {i}")
+    def clicker_move():
+        while not Backend.stop_event_move.is_set():
+            try:
+                moveTo(Backend.x, Backend.y)
+            except Exception:
+                Backend.logger.error("Move Error", exc_info=True)
+                return
 
     @staticmethod
     def clicker_main():
         while not Backend.stop_event.is_set():
-            ap.mouse.click(button=ap.mouse.Button.LEFT, delay=0)
+            ap.mouse.click(button=ap.mouse.Button.LEFT, delay=Backend.delay)
             time.sleep(Backend.sleep_time)
+        Backend.stop_event_move.set()
 
     # Функция клика именно для указанной точки
     @staticmethod
-    def click_func_point(x=0, y=0): 
+    def click_func_point(): 
         Backend.logger.debug(f"Active threads: {threading.active_count()}")
         Backend.logger.debug(f"Start threads: {Backend.start_threads}")
         Backend.logger.debug(f"Max threads: {Backend.max_threads}")
@@ -83,8 +87,11 @@ class Backend():
             Backend.logger.warning("Trying to start more threads than available")
             return
         
-        threading.Thread(target=Backend.clicker_main_point, args=(x, y), daemon=True).start()
-        Backend.logger.info(f"[click_func_point] Starts {threading.active_count()} process")
+        Backend.stop_event.clear()
+        Backend.stop_event_move.clear()
+        threading.Thread(target=Backend.clicker_main, args=(), daemon=True).start()
+        threading.Thread(target=Backend.clicker_move, args=(), daemon=True).start()
+        Backend.logger.info(f"[click_func_point] Started {threading.active_count()} process")
 
     # Постоянный клик. Позволяет двигать курсор
     @staticmethod
@@ -93,11 +100,17 @@ class Backend():
             Backend.logger.warning("Trying to start more threads than available")
             return
         
+        Backend.stop_event.clear()
         threading.Thread(target=Backend.clicker_main, args=(), daemon=True).start()
-        Backend.logger.info(f"[click_func] Starts {threading.active_count()} process")
+        Backend.logger.info(f"[click_func] Started {threading.active_count()} process")
 
 
-
+    @staticmethod
+    def set_point(x: int, y: int) -> None:
+        Backend.x = x
+        Backend.y = y
+        Backend.logger.debug(f"get new x: {x} and y: {y}")
+        Backend.logger.info(f"Using x: {Backend.x} and y: {Backend.y}")
 
 
 

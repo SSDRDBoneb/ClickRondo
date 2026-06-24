@@ -1,74 +1,110 @@
 import sys
-from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
-                              QPushButton, QSizePolicy, QFrame,
-                              QHBoxLayout, QVBoxLayout)
-
-from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
-from PyQt6.QtGui import QIcon
 import keyboard as kb
 from back import Backend as bk
+import threading
+import time
+from pygb import position
+from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
+                              QPushButton, QSizePolicy, QFrame,
+                              QHBoxLayout, QVBoxLayout, QLineEdit)
+
+from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
+from PyQt6.QtGui import QIcon, QDoubleValidator, QIntValidator
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.resize(600, 500)
         self.setWindowTitle("ClickRondo")
-        self.setUpWindow()
+        self.setUpWindows()
         self.show()
 
-    def setUpWindow(self):
+    def setUpWindows(self):
         self.full_widget = QWidget() # Всё окно
         self.setCentralWidget(self.full_widget)
 
         self.main_horizontal_layout = QHBoxLayout(self.full_widget) # Разделитель на основную зону и меню
-
+        self.main_horizontal_layout.setContentsMargins(2, 3, 2, 3)
+        self.main_horizontal_layout.setSpacing(0)
         self.side_panel = SidePanel(width=200) # Создание боковой панели (меню)
-
-        self.main_widget = QWidget() # Контейнер для секторов основного окна
-        self.main_widget_layout = QVBoxLayout(self.main_widget)
-
-        self.main_top_frame = QFrame() # Основной верхний сектор
-        self.main_top_frame.setFrameShape(QFrame.Shape.StyledPanel) 
-        self.main_top_layout = QVBoxLayout(self.main_top_frame) # Слой для содержимого 
-        ...
-        self.main_top_layout.addStretch()
-
-
-        self.main_bottom_left_frame = QFrame() # Левое нижнее окно для параметров мыши
-        self.main_bottom_left_frame.setFrameShape(QFrame.Shape.StyledPanel)
-        self.main_bottom_left_layout = QVBoxLayout(self.main_bottom_left_frame) # Слой для содержимого 
-        ...
-        self.main_bottom_left_layout.addStretch()
-
-
-        self.main_bottom_right_frame = QFrame() # Правое нижнее окно для горячих клавиш
-        self.main_bottom_right_frame.setFrameShape(QFrame.Shape.StyledPanel)
-        self.main_bottom_right_layout = QVBoxLayout(self.main_bottom_right_frame) # Слой для содержимого 
-        ...
-        self.main_bottom_right_layout.addStretch()
-
-        self.main_bottom_container = QHBoxLayout(self.main_widget) # Хранилище для нижних панелей
-        self.main_bottom_container.addWidget(self.main_bottom_left_frame)
-        self.main_bottom_container.addWidget(self.main_bottom_right_frame)
         
-        self.main_widget_layout.addWidget(self.main_top_frame, 7)
-        self.main_widget_layout.addLayout(self.main_bottom_container, 3)
-
-        self.setUpContentFrame()
+        self.main_widget = self.setUpMainWidget()
         
         self.main_horizontal_layout.addWidget(self.side_panel)
-        #main_horizontal_layout.addWidget(self.main_frame, 1)
         self.main_horizontal_layout.addWidget(self.main_widget, 1)
 
-        self.main_horizontal_layout.setContentsMargins(0, 0, 0, 0)
-        self.main_horizontal_layout.setSpacing(0)
-        self.main_widget_layout.setContentsMargins(0, 0, 0, 0)
-        self.main_widget_layout.setSpacing(0)
 
-    def setUpContentFrame(self):
-        self.main_top_layout.addWidget(QPushButton("Clicks"))
-        self.main_top_layout.addWidget(QPushButton("Clicks on point"))
+    def setUpMainWidget(self) -> QWidget:
+        main_widget = QWidget() # Контейнер для секторов основного окна
+        main_widget_layout = QVBoxLayout(main_widget)
 
+        main_top_frame = QFrame() # Основной верхний сектор
+        main_top_frame.setFrameShape(QFrame.Shape.StyledPanel) 
+        main_top_layout = QVBoxLayout(main_top_frame) # Слой для содержимого 
+        ...
+        main_top_layout.addStretch()
+
+
+        main_bottom_left_frame = QFrame() # Левое нижнее окно для параметров мыши
+        main_bottom_left_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        main_bottom_left_layout = QVBoxLayout(main_bottom_left_frame) # Слой для содержимого 
+
+        input_areas_layout = QHBoxLayout(main_bottom_left_frame) # Слой x y
+        self.input_x = getNumInput()
+        label_x = QLabel("X: ")
+        self.input_x.textChanged.connect(self.setCoords)
+        self.input_y = getNumInput()
+        label_y = QLabel("Y: ")
+        self.input_y.textChanged.connect(self.setCoords)
+
+        input_areas_layout.addWidget(label_x, 0)
+        input_areas_layout.addWidget(self.input_x)
+        input_areas_layout.addWidget(label_y, 0)
+        input_areas_layout.addWidget(self.input_y)
+        input_areas_layout.addStretch()
+        #input_areas_layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        main_bottom_left_layout.addLayout(input_areas_layout, 0)
+
+
+        mouse_position_label = QLabel("Mouse position: ") # Заглушка
+        self.mouse_position_info_label = QLabel("X: 0\t Y: 0") # Заглушка
+        main_bottom_left_layout.addWidget(mouse_position_label)
+        main_bottom_left_layout.addWidget(self.mouse_position_info_label)
+        main_bottom_left_layout.addStretch()
+
+
+        main_bottom_right_frame = QFrame() # Правое нижнее окно для горячих клавиш
+        main_bottom_right_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        main_bottom_right_layout = QVBoxLayout(main_bottom_right_frame) # Слой для содержимого 
+        main_bottom_right_layout.addWidget(QLabel("ALT+D: Clicks on cursor"))
+        main_bottom_right_layout.addWidget(QLabel("ALT+A: Clicks at point"))
+        main_bottom_right_layout.addWidget(QLabel("ALT+S: Stop clicks"))
+        main_bottom_right_layout.addStretch()
+
+        main_bottom_container = QHBoxLayout(main_widget) # Хранилище для нижних панелей
+        main_bottom_container.addWidget(main_bottom_left_frame, 0)
+        main_bottom_container.addWidget(main_bottom_right_frame, 1)
+        
+        main_widget_layout.addWidget(main_top_frame, 7)
+        main_widget_layout.addLayout(main_bottom_container, 3)
+
+
+        main_widget_layout.setContentsMargins(1, 0, 0, 0)
+        main_widget_layout.setSpacing(0)
+
+        main_top_layout.addWidget(QPushButton("Clicks"))
+        main_top_layout.addWidget(QPushButton("Clicks on point"))
+
+        return main_widget
+
+    def setCoords(self):
+        x_text = self.input_x.text()
+        y_text = self.input_y.text()
+        if not x_text: x_text = 0
+        if not y_text: y_text = 0
+        x, y = int(x_text), int(y_text)
+        bk.set_point(x, y)
 
 
 class SidePanel(QFrame):
@@ -151,6 +187,22 @@ class SidePanel(QFrame):
         self.setButtonVisible(self._is_expanded)
 
 
+def getNumInput(parent: QWidget|None = None) -> QLineEdit:
+    line = QLineEdit(parent=parent)
+    line.setValidator(QIntValidator(int(10E-3), int(10E+3)))
+    line.setMaximumWidth(100)
+    return line
+
+
+def update_position(label: QLabel) -> None:
+    while True:
+        try: 
+            time.sleep(1/bk.update_frequency) # Для не чрезмерной нагрузки системы
+            x, y = position()
+            label.setText(f"X: {x} Y: {y}")
+        except RuntimeError: # Возникает при закрытии приложения, т.к. лейбл удаляется
+            ...
+
 app = QApplication(sys.argv)
 mainForm = MainWindow()
 
@@ -158,9 +210,9 @@ kb.add_hotkey("alt+a", bk.click_func_point)
 kb.add_hotkey("alt+d", bk.click_func)
 kb.add_hotkey("alt+s", bk.stop)
 
-bk.set_const()
-# Нужно, чтобы прога не закрывалась сразу же. По сути, hotkey для закрытия
-#kb.wait("alt+x") 
 
+threading.Thread(target=update_position, args=(mainForm.mouse_position_info_label, ), daemon=True).start()
+
+bk.set_const()
 
 app.exec()
