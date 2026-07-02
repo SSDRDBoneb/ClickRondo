@@ -6,3 +6,4 @@ sleep = 0.017 # Промежуток между нажатиями. В секу�
 
 [common]
 max_threads = 2
+iteration_lim = 0

@@ -52,9 +52,11 @@ class MainWindow(QMainWindow):
 
         input_areas_layout = QHBoxLayout(main_bottom_left_frame) # Слой x y
         self.input_x = getNumInput()
+        self.input_x.setText(str(bk.x))
         label_x = QLabel("X: ")
         self.input_x.textChanged.connect(self.setCoords)
         self.input_y = getNumInput()
+        self.input_y.setText(str(bk.y))
         label_y = QLabel("Y: ")
         self.input_y.textChanged.connect(self.setCoords)
 
@@ -67,10 +69,20 @@ class MainWindow(QMainWindow):
         main_bottom_left_layout.addLayout(input_areas_layout, 0)
 
 
-        mouse_position_label = QLabel("Mouse position: ") # Заглушка
-        self.mouse_position_info_label = QLabel("X: 0\t Y: 0") # Заглушка
+        mouse_position_label = QLabel("Mouse position: ")
+        self.mouse_position_info_label = QLabel("X: 0\t Y: 0")
+
+        iteration_limit_label = QLabel("iteration limit: ")
+        self.input_iteration_limit = getNumInput(lower=0)
+        self.input_iteration_limit.textChanged.connect(self.setLimit)
+        self.input_iteration_limit.setText(str(bk.iteration_lim))
+
         main_bottom_left_layout.addWidget(mouse_position_label)
         main_bottom_left_layout.addWidget(self.mouse_position_info_label)
+
+        main_bottom_left_layout.addWidget(iteration_limit_label)
+        main_bottom_left_layout.addWidget(self.input_iteration_limit)
+
         main_bottom_left_layout.addStretch()
 
 
@@ -101,10 +113,17 @@ class MainWindow(QMainWindow):
     def setCoords(self):
         x_text = self.input_x.text()
         y_text = self.input_y.text()
-        if not x_text: x_text = 0
-        if not y_text: y_text = 0
+        if not x_text: x_text = bk.x # Обработка на null
+        if not y_text: y_text = bk.y
         x, y = int(x_text), int(y_text)
         bk.set_point(x, y)
+
+    def setLimit(self):
+        lim_text = self.input_iteration_limit.text()
+        if not lim_text: return
+
+        bk.set_iteration_limit(int(lim_text))
+
 
 
 class SidePanel(QFrame):
@@ -187,9 +206,9 @@ class SidePanel(QFrame):
         self.setButtonVisible(self._is_expanded)
 
 
-def getNumInput(parent: QWidget|None = None) -> QLineEdit:
+def getNumInput(parent: QWidget|None = None, lower: int = -30000, upper: int = 30000) -> QLineEdit:
     line = QLineEdit(parent=parent)
-    line.setValidator(QIntValidator(int(10E-3), int(10E+3)))
+    line.setValidator(QIntValidator(lower, upper))
     line.setMaximumWidth(100)
     return line
 
@@ -203,10 +222,11 @@ def update_position(label: QLabel) -> None:
         except RuntimeError: # Возникает при закрытии приложения, т.к. лейбл удаляется
             ...
 
+
 app = QApplication(sys.argv)
 mainForm = MainWindow()
 
-kb.add_hotkey("alt+a", bk.click_func_point)
+kb.add_hotkey("alt+a", lambda: bk.click_func(True))
 kb.add_hotkey("alt+d", bk.click_func)
 kb.add_hotkey("alt+s", bk.stop)
 
