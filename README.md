@@ -6,6 +6,8 @@ Sometimes for some apps may requires administrator privilegies
 
 Updates coming soon
 
-If you want a run it, you should ues "gui.py"
+If you want a run it, you should use "gui.py"
 
 There are no buttons that work now
+
+After pressing buttons "Clicks" and "Clicks on point" program will sleep 1 sec

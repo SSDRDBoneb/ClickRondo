@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
 from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
 from PyQt6.QtGui import QIcon, QDoubleValidator, QIntValidator
 
+SLEEP_AFTER_BUTTON = 1 # sec
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -105,8 +106,17 @@ class MainWindow(QMainWindow):
         main_widget_layout.setContentsMargins(1, 0, 0, 0)
         main_widget_layout.setSpacing(0)
 
-        main_top_layout.addWidget(QPushButton("Clicks"))
-        main_top_layout.addWidget(QPushButton("Clicks on point"))
+        click_btn = QPushButton("Clicks")
+        click_point_btn = QPushButton("Clicks on point")
+        click_stop_btn = QPushButton("STOP")
+
+        click_btn.clicked.connect(lambda: click_func_btn(point=False))
+        click_point_btn.clicked.connect(lambda: click_func_btn(point=True))
+        click_stop_btn.clicked.connect(bk.stop)
+
+        main_top_layout.addWidget(click_btn)
+        main_top_layout.addWidget(click_point_btn)
+        main_top_layout.addWidget(click_stop_btn)
 
         return main_widget
 
@@ -212,6 +222,10 @@ def getNumInput(parent: QWidget|None = None, lower: int = -30000, upper: int = 3
     line.setMaximumWidth(100)
     return line
 
+def click_func_btn(point: bool = False) -> None:
+    bk.logger.info(f"Pressed Button (point={point})")
+    time.sleep(SLEEP_AFTER_BUTTON)
+    bk.click_func(point=point)
 
 def update_position(label: QLabel) -> None:
     while True:
