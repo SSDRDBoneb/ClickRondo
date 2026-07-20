@@ -1,4 +1,6 @@
 import sys
+from typing import Callable, Iterable
+from venv import logger
 import keyboard as kb
 from back import Backend as bk
 import threading
@@ -6,12 +8,19 @@ import time
 from pygb import position
 from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
                               QPushButton, QSizePolicy, QFrame,
-                              QHBoxLayout, QVBoxLayout, QLineEdit)
+                              QHBoxLayout, QVBoxLayout, QLineEdit, QStackedWidget)
 
 from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
 from PyQt6.QtGui import QIcon, QDoubleValidator, QIntValidator
 
 SLEEP_AFTER_BUTTON = 1 # sec
+
+# TO DO
+# Замена списка кнопок словарём
+# Key: str {имя в коде} value: QPushButton(<name>){сама кнопка}
+#
+
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -28,12 +37,23 @@ class MainWindow(QMainWindow):
         self.main_horizontal_layout = QHBoxLayout(self.full_widget) # Разделитель на основную зону и меню
         self.main_horizontal_layout.setContentsMargins(2, 3, 2, 3)
         self.main_horizontal_layout.setSpacing(0)
+
         self.side_panel = SidePanel(width=200) # Создание боковой панели (меню)
+        self.side_panel.addButton("home_btn", "Home")
+        self.side_panel.addButton("script_btn","Scripts")
+        self.side_panel.addButton("calc_btn","Calc")
+        self.side_panel.addButton("settings_btn" ,"Settings")
+        self.side_panel.setContent()
+
+        self.content_stack = QStackedWidget()
         
         self.main_widget = self.setUpMainWidget()
+        self.content_stack.addWidget(self.main_widget)
+        self.calc_widget = self.setUpCalcWidget()
+        self.content_stack.addWidget(self.calc_widget)
         
         self.main_horizontal_layout.addWidget(self.side_panel)
-        self.main_horizontal_layout.addWidget(self.main_widget, 1)
+        self.main_horizontal_layout.addWidget(self.content_stack, 1)
 
 
     def setUpMainWidget(self) -> QWidget:
@@ -120,7 +140,36 @@ class MainWindow(QMainWindow):
 
         return main_widget
 
-    def setCoords(self):
+    def setUpCalcWidget(self) -> QWidget:
+        calc_widget = QWidget()
+        vbox_layout = QVBoxLayout(calc_widget)
+
+        self.input_target = getNumInput() # Нужно убрать лимиты и допустить Float
+        self.input_target.setText("500")
+        self.input_efficiency = getNumInput() # Нужно убрать лимиты и допустить Float
+        self.input_efficiency.setText("2")
+        self.input_start_value = getNumInput() # Нужно убрать лимиты и допустить Float
+        self.input_start_value.setText("0")
+        self.calc_res = QLineEdit()
+        self.calc_res.setText("0")
+        self.calc_res.setReadOnly(True)
+
+        vbox_layout.addStretch()
+        vbox_layout.addWidget(QLabel("Target:"))
+        vbox_layout.addWidget(self.input_target)
+        vbox_layout.addWidget(QLabel("Efficiency:"))
+        vbox_layout.addWidget(self.input_efficiency)
+        vbox_layout.addWidget(QLabel("Per:"))
+        ... # Доп поле. Точно нужно в одну линию с Efficiency
+        vbox_layout.addWidget(QLabel("Start Value:"))
+        vbox_layout.addWidget(self.input_start_value)
+        vbox_layout.addWidget(QLabel("Res:"))
+        vbox_layout.addWidget(self.calc_res)
+        vbox_layout.addStretch()
+
+        return calc_widget
+
+    def setCoords(self) -> None:
         x_text = self.input_x.text()
         y_text = self.input_y.text()
         if not x_text: x_text = bk.x # Обработка на null
@@ -128,14 +177,18 @@ class MainWindow(QMainWindow):
         x, y = int(x_text), int(y_text)
         bk.set_point(x, y)
 
-    def setLimit(self):
+    def setLimit(self) -> None:
         lim_text = self.input_iteration_limit.text()
         if not lim_text: return
 
         bk.set_iteration_limit(int(lim_text))
 
+        
+    def changeWindow(self, id) -> None:
+        self.content_stack.setCurrentIndex(id)
+        bk.logger.debug(f"Change to {id}")
 
-
+# Надо бы сделать из этого правда независимую настраиваемую конструкцию
 class SidePanel(QFrame):
     def __init__(self, parent = None, width=300):
         super().__init__(parent)
@@ -143,6 +196,8 @@ class SidePanel(QFrame):
         self._full_width = width
         self._animation_duration = 200
         self._is_expanded = True
+        self._button_menu_dict: dict[str, QPushButton] = {}
+
 
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.setFixedWidth(width)
@@ -153,8 +208,6 @@ class SidePanel(QFrame):
         
         self._animation.setEasingCurve(QEasingCurve.Type.OutQuad)
         self._animation.finished.connect(self.afterAnimation)
-
-        self.setContent()
         
 
     def setContent(self):
@@ -163,18 +216,11 @@ class SidePanel(QFrame):
         self.toggle_btn = QPushButton("☰")
         self.toggle_btn.clicked.connect(self.toggle)
 
-        self._button_menu_list = []
-        self._button_menu_list.append(QPushButton("Scripts"))
-        self._button_menu_list.append(QPushButton("Settings"))
-        self._button_menu_list.append(QPushButton("Calc"))
-
         layout.insertWidget(0, self.toggle_btn)
-        for button in self._button_menu_list:
+        for button in self._button_menu_dict.values():
             layout.addWidget(button)
 
-
         layout.addStretch()
-
 
     def toggle(self):
         if self._is_expanded:
@@ -182,9 +228,12 @@ class SidePanel(QFrame):
         else:
             self.expand()
 
+    def addButton(self, name: str, text: str) -> None:
+        self._button_menu_dict[name] = QPushButton(text)
 
-    def setButtonVisible(self, visible=True):
-        for button in self._button_menu_list:
+
+    def setButtonVisible(self, visible=True) -> None:
+        for button in self._button_menu_dict.values():
             button.setVisible(visible)
 
 
@@ -214,6 +263,10 @@ class SidePanel(QFrame):
 
     def afterAnimation(self):
         self.setButtonVisible(self._is_expanded)
+
+
+class CalcSide(QFrame):
+    ...
 
 
 def getNumInput(parent: QWidget|None = None, lower: int = -30000, upper: int = 30000) -> QLineEdit:

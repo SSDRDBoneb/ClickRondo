@@ -1,4 +1,4 @@
-it's alpha version
+it's alpha version.
 While it's just a simple clicker with useless gui
 But you can make clicks on point (set point by gui) or infinite clicks on your cursor
 

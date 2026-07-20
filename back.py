@@ -28,7 +28,7 @@ class Backend():
 
     logging.config.dictConfig(log_config)
     logger = logging.getLogger("clickRondo")
-    logger.debug(f"log_config: {log_config}")
+    #logger.debug(f"log_config: {log_config}")
 
     @staticmethod
     def set_const():
@@ -37,7 +37,7 @@ class Backend():
         with open("conf.toml", "rb") as conf_file:
             conf = tomllib.load(conf_file)
         Backend.logger.debug("Conf file load is success")
-        Backend.logger.debug(f"Conf file: {conf}")
+        #Backend.logger.debug(f"Conf file: {conf}")
         Backend.delay = conf["mouse"]["delay"]
         Backend.sleep_time = conf["mouse"]["sleep"]
         #x, y = conf["mouse"]["x"], conf["mouse"]["y"]
