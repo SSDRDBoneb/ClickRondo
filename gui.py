@@ -40,18 +40,30 @@ class MainWindow(QMainWindow):
 
         self.side_panel = SidePanel(width=200) # Создание боковой панели (меню)
         self.side_panel.addButton("home_btn", "Home")
+        self.side_panel.getButton("home_btn").clicked.connect(lambda: self.changeWindow(0))
         self.side_panel.addButton("script_btn","Scripts")
+        self.side_panel.getButton("script_btn").clicked.connect(lambda: self.changeWindow(1))
         self.side_panel.addButton("calc_btn","Calc")
+        self.side_panel.getButton("calc_btn").clicked.connect(lambda: self.changeWindow(2))
         self.side_panel.addButton("settings_btn" ,"Settings")
+        self.side_panel.getButton("settings_btn").clicked.connect(lambda: self.changeWindow(3))
         self.side_panel.setContent()
 
         self.content_stack = QStackedWidget()
         
         self.main_widget = self.setUpMainWidget()
         self.content_stack.addWidget(self.main_widget)
+        self.script_widget = self.setUpSctiptWidget()
+        self.content_stack.addWidget(self.script_widget)
         self.calc_widget = self.setUpCalcWidget()
         self.content_stack.addWidget(self.calc_widget)
+        self.settings_widget = self.setUpSettingsWidget()
+        self.content_stack.addWidget(self.settings_widget)
+
         
+            
+
+
         self.main_horizontal_layout.addWidget(self.side_panel)
         self.main_horizontal_layout.addWidget(self.content_stack, 1)
 
@@ -140,8 +152,27 @@ class MainWindow(QMainWindow):
 
         return main_widget
 
-    def setUpCalcWidget(self) -> QWidget:
-        calc_widget = QWidget()
+    def setUpSctiptWidget(self) -> QFrame:
+        """ VOID """
+        script_widget = QFrame()
+        script_widget.setFrameShape(QFrame.Shape.StyledPanel)
+
+        ...
+
+        return script_widget
+
+    def setUpSettingsWidget(self) -> QFrame:
+        """ VOID """
+        settings_widget = QFrame()
+        settings_widget.setFrameShape(QFrame.Shape.StyledPanel)
+
+        ...
+
+        return settings_widget
+
+    def setUpCalcWidget(self) -> QFrame:
+        calc_widget = QFrame()
+        calc_widget.setFrameShape(QFrame.Shape.StyledPanel)
         vbox_layout = QVBoxLayout(calc_widget)
 
         self.input_target = getNumInput() # Нужно убрать лимиты и допустить Float
@@ -184,7 +215,7 @@ class MainWindow(QMainWindow):
         bk.set_iteration_limit(int(lim_text))
 
         
-    def changeWindow(self, id) -> None:
+    def changeWindow(self, id: int) -> None:
         self.content_stack.setCurrentIndex(id)
         bk.logger.debug(f"Change to {id}")
 
@@ -222,7 +253,8 @@ class SidePanel(QFrame):
 
         layout.addStretch()
 
-    def toggle(self):
+
+    def toggle(self) -> None:
         if self._is_expanded:
             self.collapse()
         else:
@@ -231,13 +263,15 @@ class SidePanel(QFrame):
     def addButton(self, name: str, text: str) -> None:
         self._button_menu_dict[name] = QPushButton(text)
 
+    def getButton(self, key: str) -> QPushButton:
+        return self._button_menu_dict[key]
 
     def setButtonVisible(self, visible=True) -> None:
         for button in self._button_menu_dict.values():
             button.setVisible(visible)
 
 
-    def collapse(self):
+    def collapse(self) -> None:
         self._animation.stop() # Если уже была запущена (заспамили нам кнопку)
 
         self._animation.setStartValue(self.maximumWidth()) # Хоть у нас есть константа для максимальной ширины, но, в теории, в процессе старой анимации мы могли застрять на другом значении
@@ -261,7 +295,7 @@ class SidePanel(QFrame):
         self._is_expanded = True
 
 
-    def afterAnimation(self):
+    def afterAnimation(self) -> None:
         self.setButtonVisible(self._is_expanded)
 
 
