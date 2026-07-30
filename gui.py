@@ -177,10 +177,13 @@ class MainWindow(QMainWindow):
 
         self.input_target = getNumInput() # Нужно убрать лимиты и допустить Float
         self.input_target.setText("500")
+        self.input_target.textChanged.connect(self.calculate_time)
         self.input_efficiency = getNumInput() # Нужно убрать лимиты и допустить Float
         self.input_efficiency.setText("2")
+        self.input_efficiency.textChanged.connect(self.calculate_time)
         self.input_start_value = getNumInput() # Нужно убрать лимиты и допустить Float
         self.input_start_value.setText("0")
+        self.input_start_value.textChanged.connect(self.calculate_time)
         self.calc_res = QLineEdit()
         self.calc_res.setText("0")
         self.calc_res.setReadOnly(True)
@@ -198,7 +201,28 @@ class MainWindow(QMainWindow):
         vbox_layout.addWidget(self.calc_res)
         vbox_layout.addStretch()
 
+
+
         return calc_widget
+
+    def calculate_time(self) -> None:
+        target_text = self.input_target.text()
+        effic_text = self.input_efficiency.text()
+        start_text = self.input_start_value.text()
+
+        target = float(target_text) if target_text else 0.0
+        effic = float(effic_text) if effic_text else 0.0
+        per_koef = 1 # Выпадающее поле с индексами соответсующие коэф умножения для приведения к секундам (*1, *60, *3600 ...). Можно использовать словарь, если нельзя задать числом
+        start = float(start_text) if start_text else 0.0
+        
+        res_time = 0
+        try:
+            res_time = (target - start)/(effic * per_koef)
+        except ZeroDivisionError:
+            res_time = "inf"
+        
+        self.calc_res.setText(str(res_time))
+
 
     def setCoords(self) -> None:
         x_text = self.input_x.text()
@@ -298,7 +322,7 @@ class SidePanel(QFrame):
     def afterAnimation(self) -> None:
         self.setButtonVisible(self._is_expanded)
 
-
+# Думаю, это лучше уже удалить и забыть...
 class CalcSide(QFrame):
     ...
 
