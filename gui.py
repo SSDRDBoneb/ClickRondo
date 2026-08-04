@@ -8,17 +8,14 @@ import time
 from pygb import position
 from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
                               QPushButton, QSizePolicy, QFrame,
-                              QHBoxLayout, QVBoxLayout, QLineEdit, QStackedWidget)
+                              QHBoxLayout, QVBoxLayout, QLineEdit, QStackedWidget,
+                              QComboBox)
 
 from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
 from PyQt6.QtGui import QIcon, QDoubleValidator, QIntValidator
 
 SLEEP_AFTER_BUTTON = 1 # sec
 
-# TO DO
-# Замена списка кнопок словарём
-# Key: str {имя в коде} value: QPushButton(<name>){сама кнопка}
-#
 
 
 
@@ -153,7 +150,7 @@ class MainWindow(QMainWindow):
         return main_widget
 
     def setUpSctiptWidget(self) -> QFrame:
-        """ VOID """
+        """ NOW VOID """
         script_widget = QFrame()
         script_widget.setFrameShape(QFrame.Shape.StyledPanel)
 
@@ -162,7 +159,7 @@ class MainWindow(QMainWindow):
         return script_widget
 
     def setUpSettingsWidget(self) -> QFrame:
-        """ VOID """
+        """ NOW VOID """
         settings_widget = QFrame()
         settings_widget.setFrameShape(QFrame.Shape.StyledPanel)
 
@@ -184,21 +181,45 @@ class MainWindow(QMainWindow):
         self.input_start_value = getNumInput() # Нужно убрать лимиты и допустить Float
         self.input_start_value.setText("0")
         self.input_start_value.textChanged.connect(self.calculate_time)
+        self.input_per = QComboBox()
+        self.input_per.addItems(["sec", "min", "hour"])
+        self.input_per.currentIndexChanged.connect(self.calculate_time)
         self.calc_res = QLineEdit()
         self.calc_res.setText("0")
         self.calc_res.setReadOnly(True)
 
         vbox_layout.addStretch()
-        vbox_layout.addWidget(QLabel("Target:"))
-        vbox_layout.addWidget(self.input_target)
-        vbox_layout.addWidget(QLabel("Efficiency:"))
-        vbox_layout.addWidget(self.input_efficiency)
-        vbox_layout.addWidget(QLabel("Per:"))
-        ... # Доп поле. Точно нужно в одну линию с Efficiency
-        vbox_layout.addWidget(QLabel("Start Value:"))
-        vbox_layout.addWidget(self.input_start_value)
-        vbox_layout.addWidget(QLabel("Res:"))
-        vbox_layout.addWidget(self.calc_res)
+
+        hbox_layout_target = QHBoxLayout()
+        hbox_layout_target.addWidget(QLabel("Target:"))
+        hbox_layout_target.addWidget(self.input_target)
+        hbox_layout_target.addStretch()
+        vbox_layout.addLayout(hbox_layout_target)
+
+        hbox_layout_efficiency = QHBoxLayout()
+        hbox_layout_efficiency.addWidget(QLabel("Efficiency:"))
+        hbox_layout_efficiency.addWidget(self.input_efficiency)
+        hbox_layout_efficiency.addStretch()
+        vbox_layout.addLayout(hbox_layout_efficiency)
+
+        hbox_layout_per = QHBoxLayout()
+        hbox_layout_per.addWidget(QLabel("Per:"))
+        hbox_layout_per.addWidget(self.input_per)
+        hbox_layout_per.addStretch()
+        vbox_layout.addLayout(hbox_layout_per)
+
+        hbox_layout_start = QHBoxLayout()
+        hbox_layout_start.addWidget(QLabel("Start Value:"))
+        hbox_layout_start.addWidget(self.input_start_value)
+        hbox_layout_start.addStretch()
+        vbox_layout.addLayout(hbox_layout_start)
+
+        hbox_layout_res = QHBoxLayout()
+        hbox_layout_res.addWidget(QLabel("Res:"))
+        hbox_layout_res.addWidget(self.calc_res)
+        hbox_layout_res.addStretch()
+        vbox_layout.addLayout(hbox_layout_res)
+
         vbox_layout.addStretch()
 
 
