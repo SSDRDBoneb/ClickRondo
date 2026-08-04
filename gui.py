@@ -1,6 +1,7 @@
 import sys
 from typing import Callable, Iterable
 from venv import logger
+import gettext
 import keyboard as kb
 from back import Backend as bk
 import threading
@@ -14,9 +15,18 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QMainWindow, QLabel,
 from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QSize, Qt
 from PyQt6.QtGui import QIcon, QDoubleValidator, QIntValidator
 
+LANGS = ["en", "ru"]
 SLEEP_AFTER_BUTTON = 1 # sec
 
+translations = {
+    lang: gettext.translation("messages", localedir="translations", languages=[lang], fallback=True)
+    for lang in LANGS
+}
 
+def get_translator(lang: str):
+    return translations.get(lang, translations["en"])
+
+_ = get_translator("ru").gettext
 
 
 class MainWindow(QMainWindow):
@@ -36,13 +46,13 @@ class MainWindow(QMainWindow):
         self.main_horizontal_layout.setSpacing(0)
 
         self.side_panel = SidePanel(width=200) # Создание боковой панели (меню)
-        self.side_panel.addButton("home_btn", "Home")
+        self.side_panel.addButton("home_btn", _("Home"))
         self.side_panel.getButton("home_btn").clicked.connect(lambda: self.changeWindow(0))
-        self.side_panel.addButton("script_btn","Scripts")
+        self.side_panel.addButton("script_btn",_("Scripts"))
         self.side_panel.getButton("script_btn").clicked.connect(lambda: self.changeWindow(1))
-        self.side_panel.addButton("calc_btn","Calc")
+        self.side_panel.addButton("calc_btn",_("Calc"))
         self.side_panel.getButton("calc_btn").clicked.connect(lambda: self.changeWindow(2))
-        self.side_panel.addButton("settings_btn" ,"Settings")
+        self.side_panel.addButton("settings_btn" ,_("Settings"))
         self.side_panel.getButton("settings_btn").clicked.connect(lambda: self.changeWindow(3))
         self.side_panel.setContent()
 
@@ -56,9 +66,6 @@ class MainWindow(QMainWindow):
         self.content_stack.addWidget(self.calc_widget)
         self.settings_widget = self.setUpSettingsWidget()
         self.content_stack.addWidget(self.settings_widget)
-
-        
-            
 
 
         self.main_horizontal_layout.addWidget(self.side_panel)
@@ -99,10 +106,10 @@ class MainWindow(QMainWindow):
         main_bottom_left_layout.addLayout(input_areas_layout, 0)
 
 
-        mouse_position_label = QLabel("Mouse position: ")
+        mouse_position_label = QLabel(_("Mouse position"))
         self.mouse_position_info_label = QLabel("X: 0\t Y: 0")
 
-        iteration_limit_label = QLabel("iteration limit: ")
+        iteration_limit_label = QLabel(_("iteration limit"))
         self.input_iteration_limit = getNumInput(lower=0)
         self.input_iteration_limit.textChanged.connect(self.setLimit)
         self.input_iteration_limit.setText(str(bk.iteration_lim))
@@ -119,9 +126,9 @@ class MainWindow(QMainWindow):
         main_bottom_right_frame = QFrame() # Правое нижнее окно для горячих клавиш
         main_bottom_right_frame.setFrameShape(QFrame.Shape.StyledPanel)
         main_bottom_right_layout = QVBoxLayout(main_bottom_right_frame) # Слой для содержимого 
-        main_bottom_right_layout.addWidget(QLabel("ALT+D: Clicks on cursor"))
-        main_bottom_right_layout.addWidget(QLabel("ALT+A: Clicks at point"))
-        main_bottom_right_layout.addWidget(QLabel("ALT+S: Stop clicks"))
+        main_bottom_right_layout.addWidget(QLabel(_("ALT+D")))
+        main_bottom_right_layout.addWidget(QLabel(_("ALT+A")))
+        main_bottom_right_layout.addWidget(QLabel(_("ALT+S")))
         main_bottom_right_layout.addStretch()
 
         main_bottom_container = QHBoxLayout(main_widget) # Хранилище для нижних панелей
@@ -135,9 +142,9 @@ class MainWindow(QMainWindow):
         main_widget_layout.setContentsMargins(1, 0, 0, 0)
         main_widget_layout.setSpacing(0)
 
-        click_btn = QPushButton("Clicks")
-        click_point_btn = QPushButton("Clicks on point")
-        click_stop_btn = QPushButton("STOP")
+        click_btn = QPushButton(_("Clicks"))
+        click_point_btn = QPushButton(_("Clicks on point"))
+        click_stop_btn = QPushButton(_("Stop"))
 
         click_btn.clicked.connect(lambda: click_func_btn(point=False))
         click_point_btn.clicked.connect(lambda: click_func_btn(point=True))
@@ -182,7 +189,8 @@ class MainWindow(QMainWindow):
         self.input_start_value.setText("0")
         self.input_start_value.textChanged.connect(self.calculate_time)
         self.input_per = QComboBox()
-        self.input_per.addItems(["sec", "min", "hour"])
+        self.input_per_dict = {_("sec"): 1, _("min"): 60, _("hour"): 3600}
+        self.input_per.addItems(self.input_per_dict.keys())
         self.input_per.currentIndexChanged.connect(self.calculate_time)
         self.calc_res = QLineEdit()
         self.calc_res.setText("0")
@@ -191,32 +199,33 @@ class MainWindow(QMainWindow):
         vbox_layout.addStretch()
 
         hbox_layout_target = QHBoxLayout()
-        hbox_layout_target.addWidget(QLabel("Target:"))
+        hbox_layout_target.addWidget(QLabel(_("Target")))
         hbox_layout_target.addWidget(self.input_target)
         hbox_layout_target.addStretch()
         vbox_layout.addLayout(hbox_layout_target)
 
         hbox_layout_efficiency = QHBoxLayout()
-        hbox_layout_efficiency.addWidget(QLabel("Efficiency:"))
+        hbox_layout_efficiency.addWidget(QLabel(_("Efficiency")))
         hbox_layout_efficiency.addWidget(self.input_efficiency)
         hbox_layout_efficiency.addStretch()
         vbox_layout.addLayout(hbox_layout_efficiency)
 
         hbox_layout_per = QHBoxLayout()
-        hbox_layout_per.addWidget(QLabel("Per:"))
+        hbox_layout_per.addWidget(QLabel(_("Per")))
         hbox_layout_per.addWidget(self.input_per)
         hbox_layout_per.addStretch()
         vbox_layout.addLayout(hbox_layout_per)
 
         hbox_layout_start = QHBoxLayout()
-        hbox_layout_start.addWidget(QLabel("Start Value:"))
+        hbox_layout_start.addWidget(QLabel(_("Start Value")))
         hbox_layout_start.addWidget(self.input_start_value)
         hbox_layout_start.addStretch()
         vbox_layout.addLayout(hbox_layout_start)
 
         hbox_layout_res = QHBoxLayout()
-        hbox_layout_res.addWidget(QLabel("Res:"))
+        hbox_layout_res.addWidget(QLabel(_("Res")))
         hbox_layout_res.addWidget(self.calc_res)
+        hbox_layout_res.addWidget(QLabel(_("res_sec")))
         hbox_layout_res.addStretch()
         vbox_layout.addLayout(hbox_layout_res)
 
@@ -230,15 +239,17 @@ class MainWindow(QMainWindow):
         target_text = self.input_target.text()
         effic_text = self.input_efficiency.text()
         start_text = self.input_start_value.text()
+        per_koef = self.input_per_dict[self.input_per.currentText()] # Выпадающее поле с индексами соответсующие коэф умножения для приведения к секундам (*1, *60, *3600 ...). Можно использовать словарь, если нельзя задать числом
 
         target = float(target_text) if target_text else 0.0
         effic = float(effic_text) if effic_text else 0.0
-        per_koef = 1 # Выпадающее поле с индексами соответсующие коэф умножения для приведения к секундам (*1, *60, *3600 ...). Можно использовать словарь, если нельзя задать числом
+        
+       
         start = float(start_text) if start_text else 0.0
         
         res_time = 0
         try:
-            res_time = (target - start)/(effic * per_koef)
+            res_time = (target - start)*per_koef/effic
         except ZeroDivisionError:
             res_time = "inf"
         
