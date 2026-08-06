@@ -179,54 +179,51 @@ class MainWindow(QMainWindow):
         calc_widget.setFrameShape(QFrame.Shape.StyledPanel)
         vbox_layout = QVBoxLayout(calc_widget)
 
-        self.input_target = getNumInput() # Нужно убрать лимиты и допустить Float
+        self.input_target = QLineEdit()
         self.input_target.setText("500")
         self.input_target.textChanged.connect(self.calculate_time)
-        self.input_efficiency = getNumInput() # Нужно убрать лимиты и допустить Float
+        self.input_efficiency = QLineEdit()
         self.input_efficiency.setText("2")
         self.input_efficiency.textChanged.connect(self.calculate_time)
-        self.input_start_value = getNumInput() # Нужно убрать лимиты и допустить Float
+        self.input_start_value = QLineEdit()
         self.input_start_value.setText("0")
         self.input_start_value.textChanged.connect(self.calculate_time)
         self.input_per = QComboBox()
         self.input_per_dict = {_("sec"): 1, _("min"): 60, _("hour"): 3600}
         self.input_per.addItems(self.input_per_dict.keys())
         self.input_per.currentIndexChanged.connect(self.calculate_time)
-        self.calc_res = QLineEdit()
-        self.calc_res.setText("0")
-        self.calc_res.setReadOnly(True)
+
+        self.calc_res_sec = QLineEdit()
+        self.calc_res_sec.setText("0")
+        self.calc_res_sec.setReadOnly(True)
+
+        self.calc_res_min = QLineEdit()
+        self.calc_res_min.setText("0")
+        self.calc_res_min.setReadOnly(True)
+
+        self.calc_res_hour = QLineEdit()
+        self.calc_res_hour.setText("0")
+        self.calc_res_hour.setReadOnly(True)
+
+        self.calc_res_day = QLineEdit()
+        self.calc_res_day.setText("0")
+        self.calc_res_day.setReadOnly(True)
 
         vbox_layout.addStretch()
 
-        hbox_layout_target = QHBoxLayout()
-        hbox_layout_target.addWidget(QLabel(_("Target")))
-        hbox_layout_target.addWidget(self.input_target)
-        hbox_layout_target.addStretch()
+        hbox_layout_target = self.set_h_box((QLabel(_("Target")), self.input_target))
         vbox_layout.addLayout(hbox_layout_target)
 
-        hbox_layout_efficiency = QHBoxLayout()
-        hbox_layout_efficiency.addWidget(QLabel(_("Efficiency")))
-        hbox_layout_efficiency.addWidget(self.input_efficiency)
-        hbox_layout_efficiency.addStretch()
+        hbox_layout_efficiency = self.set_h_box([QLabel(_("Efficiency")), self.input_efficiency])
         vbox_layout.addLayout(hbox_layout_efficiency)
 
-        hbox_layout_per = QHBoxLayout()
-        hbox_layout_per.addWidget(QLabel(_("Per")))
-        hbox_layout_per.addWidget(self.input_per)
-        hbox_layout_per.addStretch()
+        hbox_layout_per = self.set_h_box([QLabel(_("Per")), self.input_per])
         vbox_layout.addLayout(hbox_layout_per)
 
-        hbox_layout_start = QHBoxLayout()
-        hbox_layout_start.addWidget(QLabel(_("Start Value")))
-        hbox_layout_start.addWidget(self.input_start_value)
-        hbox_layout_start.addStretch()
+        hbox_layout_start = self.set_h_box([QLabel(_("Start Value")), self.input_start_value])
         vbox_layout.addLayout(hbox_layout_start)
 
-        hbox_layout_res = QHBoxLayout()
-        hbox_layout_res.addWidget(QLabel(_("Res")))
-        hbox_layout_res.addWidget(self.calc_res)
-        hbox_layout_res.addWidget(QLabel(_("res_sec")))
-        hbox_layout_res.addStretch()
+        hbox_layout_res = self.set_h_box([QLabel(_("Res")), self.calc_res_sec, self.calc_res_min, self.calc_res_hour, self.calc_res_day])
         vbox_layout.addLayout(hbox_layout_res)
 
         vbox_layout.addStretch()
@@ -236,25 +233,45 @@ class MainWindow(QMainWindow):
         return calc_widget
 
     def calculate_time(self) -> None:
-        target_text = self.input_target.text()
-        effic_text = self.input_efficiency.text()
-        start_text = self.input_start_value.text()
+        target_text = self.input_target.text().replace(",",".")
+        effic_text = self.input_efficiency.text().replace(",",".")
+        start_text = self.input_start_value.text().replace(",",".")
         per_koef = self.input_per_dict[self.input_per.currentText()] # Выпадающее поле с индексами соответсующие коэф умножения для приведения к секундам (*1, *60, *3600 ...). Можно использовать словарь, если нельзя задать числом
 
-        target = float(target_text) if target_text else 0.0
-        effic = float(effic_text) if effic_text else 0.0
-        
-       
-        start = float(start_text) if start_text else 0.0
-        
+        try:
+            target = float(target_text) if target_text else 0.0
+            effic = float(effic_text) if effic_text else 0.0       
+            start = float(start_text) if start_text else 0.0
+        except:
+            return
+
         res_time = 0
         try:
             res_time = (target - start)*per_koef/effic
+            self.calc_res_sec.setText(f"{round(res_time, 2)} {_("sec")}")
+            self.calc_res_min.setText(f"{round(res_time/60, 2)} {_("min")}")
+            self.calc_res_hour.setText(f"{round(res_time/3600, 2)} {_("hour")}")
+            self.calc_res_day.setText(f"{round(res_time/3600/24, 2)} {_("day")}")
         except ZeroDivisionError:
             res_time = "inf"
+            self.calc_res_sec.setText(f"{res_time} {_("sec")}")
+            self.calc_res_min.setText(f"{res_time} {_("min")}")
+            self.calc_res_hour.setText(f"{res_time} {_("hour")}")
+            self.calc_res_day.setText(f"{res_time} {_("day")}")
         
-        self.calc_res.setText(str(res_time))
 
+    def set_h_box(self, elems:Iterable[QWidget], left_stretch:bool = False, right_stretch:bool = True) -> QHBoxLayout:
+        hbox = QHBoxLayout()
+        if left_stretch:
+            hbox.addStretch()
+
+        for elem in elems:
+            hbox.addWidget(elem)
+
+        if right_stretch:
+            hbox.addStretch()
+
+        return hbox
 
     def setCoords(self) -> None:
         x_text = self.input_x.text()
@@ -364,6 +381,7 @@ def getNumInput(parent: QWidget|None = None, lower: int = -30000, upper: int = 3
     line.setValidator(QIntValidator(lower, upper))
     line.setMaximumWidth(100)
     return line
+
 
 def click_func_btn(point: bool = False) -> None:
     bk.logger.info(f"Pressed Button (point={point})")
